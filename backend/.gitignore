@@ -1,6 +1,7 @@
 node_modules/
-venv/
-.venv/
+frontend/node_modules/
+backend/venv/
+backend/.venv/
 _pycache_/
 .env
 dist/
