@@ -1,9 +1,10 @@
+import os
 from pathlib import Path
 import warnings
 
 import joblib
 import numpy as np
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -14,12 +15,21 @@ app = FastAPI(
     title="House Price Prediction API",
     description="Predicts a house price from size, bedrooms, bathrooms and floors.",
     version="1.0.0",
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json",
 )
 
-# Vite's local development server.
+default_origins = "http://localhost:5173,http://127.0.0.1:5173"
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", default_origins).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -48,19 +58,22 @@ class HouseFeatures(BaseModel):
     floors: int = Field(ge=1, le=100)
 
 
-@app.get("/")
+router = APIRouter()
+
+
+@router.get("/")
 def root():
-    return {"message": "House Price Prediction API is running", "docs": "/docs"}
+    return {"message": "House Price Prediction API is running", "docs": "/api/docs"}
 
 
-@app.get("/health")
+@router.get("/health")
 def health():
     if model is None:
         raise HTTPException(status_code=503, detail=f"Model failed to load: {MODEL_LOAD_ERROR}")
     return {"status": "ok", "model_loaded": True}
 
 
-@app.post("/predict")
+@router.post("/predict")
 def predict(features: HouseFeatures):
     if model is None:
         raise HTTPException(status_code=503, detail=f"Model failed to load: {MODEL_LOAD_ERROR}")
@@ -86,3 +99,7 @@ def predict(features: HouseFeatures):
         "currency": "INR",
         "input": features.model_dump(),
     }
+
+
+app.include_router(router, prefix="/api")
+app.include_router(router)

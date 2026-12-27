@@ -1,7 +1,0 @@
-node_modules/
-frontend/node_modules/
-backend/venv/
-backend/.venv/
-_pycache_/
-.env
-dist/

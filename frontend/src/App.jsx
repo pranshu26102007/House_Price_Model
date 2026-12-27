@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Home, Ruler, BedDouble, Bath, Layers3, ArrowRight, RotateCcw, Sparkles, ShieldCheck, LoaderCircle } from 'lucide-react'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 
 const initialForm = {
   house_size: '1500',
@@ -49,19 +49,26 @@ export default function App() {
     }
 
     try {
-      const response = await fetch(`${API_URL}/predict`, {
+      const response = await fetch(`${API_URL}/api/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      const data = await response.json()
+      const contentType = response.headers.get('content-type') || ''
+      const data = contentType.includes('application/json') ? await response.json() : null
       if (!response.ok) {
-        throw new Error(data.detail || 'Unable to get a prediction. Please try again.')
+        const detail = Array.isArray(data?.detail)
+          ? data.detail.map((item) => item.msg).join(', ')
+          : data?.detail
+        throw new Error(detail || 'Unable to get a prediction. Please try again.')
+      }
+      if (!data) {
+        throw new Error('Unexpected response from the prediction API.')
       }
       setResult(data)
     } catch (err) {
       setError(err.message.includes('Failed to fetch')
-        ? 'Cannot connect to the API. Start the FastAPI backend at http://127.0.0.1:8000 and try again.'
+        ? 'Cannot connect to the prediction API. Please check your connection or try again later.'
         : err.message)
     } finally {
       setLoading(false)
